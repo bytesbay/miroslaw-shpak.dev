@@ -47,14 +47,19 @@ export function makeAtmosphere(radius: number, color: string, sun: Vector3, stre
         tau = exp(-h / uH) * min(t1 - t0, Lg);
         tau *= 0.15 + 0.85 * smoothstep(uRHit, uR, length(P));   // rays grazing below the base sphere are over terrain
         float glow = 1.0 - exp(-tau / (Lg * 0.38));
+        // From far away the layer is thinner than a pixel. Scale by the part of the pixel it covers,
+        // otherwise point sampling plus dithering turns it into a pale ring around a small planet.
+        float pix = length(oc) * max(length(fwidth(rd)) * 0.5, 1e-6);   // world size of a pixel at the planet
+        glow *= clamp(uH / pix * 1.5, 0.0, 1.0);
+        float close = 1.0 - smoothstep(0.008, 0.05, pix / uR);          // sunset tint and white core only up close
         vec3 n = normalize(P);
         float sd = dot(n, uSun);
         float lit = smoothstep(-0.28, 0.45, sd);
-        float sunset = exp(-pow((sd + 0.03) * 5.0, 2.0));
+        float sunset = exp(-pow((sd + 0.03) * 5.0, 2.0)) * close;
         float fwd = pow(max(dot(rd, uSun), 0.0), 8.0);
         vec3 col = mix(uColor * vec3(0.5, 0.6, 1.0), uColor, glow);
         col = mix(col, vec3(1.0, 0.5, 0.36), sunset * 0.7);
-        col = mix(col, vec3(1.0), glow * glow * glow * lit * 0.35);
+        col = mix(col, vec3(1.0), glow * glow * glow * lit * 0.35 * close);
         float k = glow * (lit + sunset * 0.55 + fwd * 1.3 + 0.02);
         gl_FragColor = vec4(col * k * uK, 1.0);
       }`,

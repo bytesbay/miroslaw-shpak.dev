@@ -349,11 +349,15 @@ const PLANET_FRAG = /* glsl */ `
     // identical whether the camera is inside or outside the atmosphere (no pop when climbing out).
     if(uAtmoK>0.0){
       float Lg=sqrt(6.2832*uR*uAtmoH);
-      float mu=max(dot(V,S),0.03);
+      // A limb pixel of a distant planet covers the whole grazing band and more. Use the average
+      // slant over that pixel instead of the one grazing sample, which lit the rim as a pale ring.
+      float px=length(cameraPosition-(vW-uNormalM*vL))*length(fwidth(V))*0.5/uR;   // pixel size in planet radii
+      float mu=max(dot(V,S),max(0.03,0.66*sqrt(2.0*px)));
       float tau=min(uAtmoH/mu,Lg*1.4)*0.55;
       float g=1.0-exp(-tau/(Lg*0.38));
       float la=smoothstep(-0.28,0.45,sdot);
-      float ss=exp(-pow((sdot+0.03)*5.0,2.0));
+      // the sunset band is a few degrees wide: it does not tint the whole rim of a small, distant planet
+      float ss=exp(-pow((sdot+0.03)*5.0,2.0))*(1.0-smoothstep(0.008,0.05,px));
       vec3 ac=mix(uAtmo*vec3(0.5,0.6,1.0),uAtmo,g);
       ac=mix(ac,vec3(1.0,0.5,0.36),ss*0.7);
       col+=ac*g*(la+ss*0.55+0.02)*uAtmoK;
@@ -407,7 +411,7 @@ export function makeDetailedPlanet(renderer: WebGLRenderer, o: PlanetOpts) {
   Cloud / haze shell. Home planet: domain-warped cloud fronts that drift slowly,
   lit by the sun with a warm tint along the terminator. Destination: thin banded dust haze.
 */
-export function makeClouds(renderer: WebGLRenderer, o: { radius: number; segs: number; mapW: number; sun: Vector3; seed: [number, number, number]; tint: string; opacity: number }) {
+export function makeClouds(renderer: WebGLRenderer, o: { radius: number; planet: number; segs: number; mapW: number; sun: Vector3; seed: [number, number, number]; tint: string; opacity: number }) {
   const seed = new Vector3(...o.seed)
   const cmap = bake(renderer, o.mapW, o.mapW / 2, /* glsl */ `
     uniform vec3 uSeed;
@@ -425,16 +429,16 @@ export function makeClouds(renderer: WebGLRenderer, o: { radius: number; segs: n
   const mat = new ShaderMaterial({
     uniforms: {
       uMap: { value: cmap }, uSun: { value: o.sun }, uSeed: { value: seed }, uNoise: { value: noiseTexture() }, uCW: { value: o.mapW },
-      uTint: { value: new Color(o.tint) }, uOpacity: { value: o.opacity }, uNormalM: { value: new Matrix3() },
+      uTint: { value: new Color(o.tint) }, uOpacity: { value: o.opacity }, uNormalM: { value: new Matrix3() }, uPR: { value: o.planet },
     },
     vertexShader: /* glsl */ `
-      varying vec3 vP; varying vec3 vW;
-      void main(){ vP=normalize(position); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      varying vec3 vP; varying vec3 vW; varying vec3 vC;
+      void main(){ vP=normalize(position); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; vC=modelMatrix[3].xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `
       ${TRI}
       ${UV}
-      uniform sampler2D uMap; uniform vec3 uSun, uSeed, uTint; uniform float uOpacity, uCW; uniform mat3 uNormalM;
-      varying vec3 vP; varying vec3 vW;
+      uniform sampler2D uMap; uniform vec3 uSun, uSeed, uTint; uniform float uOpacity, uCW, uPR; uniform mat3 uNormalM;
+      varying vec3 vP; varying vec3 vW; varying vec3 vC;
       void main(){
         // Prefiltered by distance: soft cloud masses from afar, wisps only close up.
         float fp=length(fwidth(vP));
@@ -453,7 +457,16 @@ export function makeClouds(renderer: WebGLRenderer, o: { radius: number; segs: n
         float day=smoothstep(-0.18,0.35,sd);
         float sunset=exp(-pow((sd-0.02)*5.0,2.0));
         vec3 col=mix(uTint,vec3(1.0,0.62,0.48),sunset*0.7)*(0.04+day*1.05);
-        float edge=smoothstep(0.0,0.3,dot(S,V));
+        // Limb: the shell floats above the surface, so from a distance its rim stuck out past the
+        // planet as a pale ring. Fade by how steeply this view ray meets the planet itself: nothing
+        // outside the silhouette, and clouds dissolve into the haze towards the limb, as they do
+        // through real air. Flying just above the layer, clouds do rise over the horizon, so the
+        // old shell-based fade stays there.
+        vec3 oc=cameraPosition-vC;
+        float tb=dot(oc,V);
+        float mu=sqrt(max(1.0-(dot(oc,oc)-tb*tb)/(uPR*uPR),0.0));
+        float low=1.0-smoothstep(0.06,0.3,length(oc)/uPR-1.0);
+        float edge=mix(smoothstep(0.03,0.42,mu),smoothstep(0.0,0.3,dot(S,V)),low);
         gl_FragColor=vec4(col,c*uOpacity*edge);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

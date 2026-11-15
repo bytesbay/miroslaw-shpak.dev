@@ -145,7 +145,7 @@ export async function start(canvas: HTMLCanvasElement, onReady: () => void, onPr
   onProgress(0.3)
   await nextFrame()
   await nextFrame()
-  const homeClouds = makeClouds(renderer, { radius: R_H * 1.027, segs: weak ? 48 : 96, mapW: weak ? 1024 : 2048, sun: SUN, seed: [2.3, 5.1, 8.8], tint: '#f2efff', opacity: 0.62 })
+  const homeClouds = makeClouds(renderer, { radius: R_H * 1.027, planet: R_H, segs: weak ? 48 : 96, mapW: weak ? 1024 : 2048, sun: SUN, seed: [2.3, 5.1, 8.8], tint: '#f2efff', opacity: 0.62 })
   home.add(homeClouds)
   home.add(homeMesh, homeLo, makeAtmosphere(R_H, '#6f8dff', SUN, 1.15, new Vector3(0, 0, 0), R_H * 0.009, 0.022))
   scene.add(home)
