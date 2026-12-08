@@ -34,6 +34,7 @@ export const STATS = [
   { value: '11', unit: 'years', label: 'in commercial software, coding since 15' },
   { value: '$13.75M', unit: '', label: 'raised by projects I helped build' },
   { value: '$30M', unit: '', label: 'peak TVL of a DeFi protocol based on my idea and architecture' },
+  { value: '$10M', unit: '', label: 'peak daily trading volume of the top token I created' },
   { value: '2', unit: 'acquisitions', label: 'companies I helped build, including one successful exit' },
   { value: '20', unit: 'people', label: 'largest team I have led' },
 ]
