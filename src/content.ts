@@ -13,7 +13,7 @@ export const SITE = {
     '11 years building software. Hands-on CTO and product engineer across crypto, betting, agrotech and AI infrastructure.',
   jobTitle: 'CTO & Co-founder, Software Engineer',
   location: { city: 'Wrocław', country: 'PL', countryName: 'Poland' },
-  email: 'bytesbay@icloud.com',
+  email: 'miroslaw.shpak@gmail.com',
   links: {
     linkedin: 'https://www.linkedin.com/in/miroslaw-shpak/',
     github: 'https://github.com/bytesbay',
