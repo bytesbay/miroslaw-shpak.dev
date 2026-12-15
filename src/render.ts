@@ -45,7 +45,7 @@ function about() {
   ).join('')
   return stage('about', `
       <p class="kicker">01 · About</p>
-      <h2>Hands-on CTO &amp; product engineer</h2>
+      <h2>${esc(SITE.jobTitle)}</h2>
       <p>${esc(ABOUT)}</p>
       <ul class="stats">${stats}</ul>`)
 }
@@ -82,6 +82,7 @@ function roleArticle(r: (typeof CAREER)[number], level = 3) {
         <p class="company" itemprop="name">${esc(r.company)}</p>
         <p>${esc(r.summary)}</p>
         ${r.points ? `<ul>${r.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+        ${r.projects ? `<ul>${r.projects.map((p) => `<li>${ext(p.href, p.name)} (${p.year}): ${esc(p.text)}</li>`).join('')}</ul>` : ''}
         ${r.stack ? `<p class="stack-line">${esc(r.stack)}</p>` : ''}
         ${r.link ? `<p class="role-link">${ext(r.link.href, r.link.label + ' ↗')}</p>` : ''}
       </article>`
@@ -93,7 +94,7 @@ function career() {
   ).join('')
   const dots = CAREER.map(
     (r, i) => {
-      const year = r.period.split(' – ')[0].replace(/^\w+ /, '')
+      const year = r.period.match(/\d{4}/)?.[0] ?? r.period
       return `<li data-i="${i}"><a href="#career-${r.id}" data-role="${i}" aria-label="${esc(`${year}: ${r.role}, ${r.company}`)}">${esc(year)}</a></li>`
     },
   ).join('')
@@ -234,7 +235,7 @@ export function jsonLd(page: 'home' | 'cv') {
 
 export function head(page: 'home' | 'cv') {
   const url = page === 'cv' ? `${SITE.url}/cv/` : `${SITE.url}/`
-  const title = page === 'cv' ? 'Miroslaw Shpak | CV | Hands-on CTO & Product Engineer' : SITE.title
+  const title = page === 'cv' ? `${SITE.name} | CV | ${SITE.jobTitle}` : SITE.title
   const desc =
     page === 'cv'
       ? 'CV of Miroslaw Shpak: hands-on CTO and product engineer in crypto, betting, agrotech and AI infrastructure. TypeScript, Solidity, Rust, Kubernetes. Wrocław, Poland.'
@@ -294,7 +295,7 @@ export function renderCv(stars: Stars) {
   <header class="cv-head">
     <div>
       <h1>Miroslaw Shpak</h1>
-      <p class="cv-title">Hands-on CTO & Co-founder · Product Engineer</p>
+      <p class="cv-title">${esc(SITE.jobTitle)}</p>
       <p class="cv-meta">Also written as Mirosław Shpak, Myroslav Shpak, Мирослав Шпак (bytesbay)</p>
       <p class="cv-meta">Wrocław, Poland · <a href="mailto:${SITE.email}">${SITE.email}</a> · <a href="${SITE.links.linkedin}" rel="me">linkedin.com/in/miroslaw-shpak</a> · <a href="${SITE.links.github}" rel="me">github.com/bytesbay</a> · <a href="${SITE.url}/">Interactive CV: miroslaw-shpak.dev</a></p>
     </div>
@@ -318,7 +319,10 @@ export function renderCv(stars: Stars) {
 }
 
 export function llmsTxt(stars: Stars) {
-  const roles = CAREER.map((r) => `- ${r.role}, ${r.company} (${r.period}, ${r.place}). ${r.summary}${r.points ? ' ' + r.points.join(' ') : ''}`).join('\n')
+  const roles = CAREER.map((r) => {
+    const projects = r.projects?.map((p) => `  - [${p.name}](${p.href}) (${p.year}): ${p.text}`).join('\n')
+    return `- ${r.role}, ${r.company} (${r.period}, ${r.place}). ${r.summary}${r.points ? ' ' + r.points.join(' ') : ''}${projects ? '\n' + projects : ''}`
+  }).join('\n')
   return `# Miroslaw Shpak
 
 > ${SITE.description}

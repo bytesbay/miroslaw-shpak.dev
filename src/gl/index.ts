@@ -6,7 +6,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {
-  evaluate, newPose, orient, configure, R_H, C_D, R_D, SUN, N_O, ringPoint, thetaOf, capturePoint, CAREER_FIRST, CAREER_COUNT, smooth, THETA0,
+  evaluate, newPose, orient, configure, R_H, C_D, R_D, SUN, N_O, ringPoint, thetaOf, capturePoint, CAREER_FIRST, CAREER_COUNT, CAREER_LAST, smooth, THETA0,
 } from './timeline'
 import { makeAtmosphere, makePlanetRing, makeStars, makeDust, makeOrbit, makeTrail, glowTexture, glowSprite } from './world'
 import { makeDetailedPlanet, sphereCube, bindRotation, makeClouds, makeHomePatch } from './planet'
@@ -392,15 +392,15 @@ export async function start(canvas: HTMLCanvasElement, onReady: () => void, onPr
     dust.update(dt, pose.warp, camera.position, pose.f, pose.up)
 
     // orbit, beacons, trail
-    const careerVis = smooth(3.45, 3.95, tD) * (1 - smooth(11.2, 12, tD) * 0.6)
+    const careerVis = smooth(3.45, 3.95, tD) * (1 - smooth(CAREER_LAST + 1.2, CAREER_LAST + 2, tD) * 0.6)
     orbit.uniforms.uA.value = careerVis
     const thNow = tD < CAREER_FIRST ? thetaOf(0) - 0.01 : MathUtils.clamp(thetaOf(tD - CAREER_FIRST), 0, 10)
-    orbit.uniforms.uTh.value = tD > 10 ? thetaOf(CAREER_COUNT - 1) + (tD - 10) * 0.45 : thNow
+    orbit.uniforms.uTh.value = tD > CAREER_LAST ? thetaOf(CAREER_COUNT - 1) + (tD - CAREER_LAST) * 0.45 : thNow
     trail.uniforms.uHead.value = pose.trail
     trail.uniforms.uA.value = smooth(3.02, 3.15, tD) * (1 - smooth(4.4, 6.2, tD))
     const active = Math.round(tD - CAREER_FIRST)
     beacons.forEach((b, j) => {
-      const on = j === active && tD > 3.6 && tD < 10.6
+      const on = j === active && tD > 3.6 && tD < CAREER_LAST + 0.6
       const target = (on ? 5 + Math.sin(time * 3) * 1 : 6) * (0.4 + careerVis * 0.6)
       b.scale.setScalar(MathUtils.lerp(b.scale.x, target, 0.12))
       b.material.opacity = careerVis * (on ? 0.3 : 0.5)

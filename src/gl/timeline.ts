@@ -3,7 +3,7 @@ const _q = new Quaternion()
 
 /*
   Scroll keyframes (t is continuous, one unit per keyframe):
-  0 hello · 1 about · 2 stack · 3 transit (mid-warp) · 4..10 career stops · 11 open source · 12 contact
+  0 hello · 1 about · 2 stack · 3 transit (mid-warp) · one stop per role · open source · contact
 
   The Shuttle site flew a straight line to the moon and then swapped the camera.
   Here the jump is one continuous, scrubbable move:
@@ -15,9 +15,12 @@ const _q = new Quaternion()
          leaving a trail. The camera blends from chase to orbit framing without a cut.
 */
 
-export const KEYS = 13
 export const CAREER_FIRST = 4
-export const CAREER_COUNT = 7
+export const CAREER_COUNT = 8
+export const CAREER_LAST = CAREER_FIRST + CAREER_COUNT - 1
+const OPEN_SOURCE_KEY = CAREER_LAST + 1
+const CONTACT_KEY = OPEN_SOURCE_KEY + 1
+export const KEYS = CONTACT_KEY + 1
 
 export const R_H = 1000
 export const C_D = new Vector3(0, 1400, -16000)
@@ -30,7 +33,8 @@ export const V_O = new Vector3().crossVectors(N_O, U_O).normalize()
 const WORLD_UP = new Vector3(0, 1, 0)
 
 export const THETA0 = 0.75
-export const THETA_STEP = 0.5
+// Keep the same three-radian arc so the open source and contact poses stay put.
+export const THETA_STEP = 3 / (CAREER_COUNT - 1)
 export const thetaOf = (j: number) => THETA0 + j * THETA_STEP
 const THETA_OS = thetaOf(CAREER_COUNT - 1) + 0.45
 const THETA_CONTACT = THETA_OS + 0.42
@@ -251,8 +255,8 @@ function buildKeys() {
   p.flame = 1
   p.camUp.copy(UP_D)
   for (let j = 0; j < CAREER_COUNT; j++) careerPose(thetaOf(j), K[CAREER_FIRST + j] || (K[CAREER_FIRST + j] = newPose()))
-  openSourcePose(THETA_OS, K[11] || (K[11] = newPose()))
-  contactPose(THETA_CONTACT, K[12] || (K[12] = newPose()))
+  openSourcePose(THETA_OS, K[OPEN_SOURCE_KEY] || (K[OPEN_SOURCE_KEY] = newPose()))
+  contactPose(THETA_CONTACT, K[CONTACT_KEY] || (K[CONTACT_KEY] = newPose()))
 }
 buildKeys()
 export function configure(a: number) {
@@ -335,7 +339,7 @@ export function evaluate(t: number, out: Pose): Pose {
     return out
   }
 
-  if (k >= CAREER_FIRST && k < CAREER_FIRST + CAREER_COUNT - 1) {
+  if (k >= CAREER_FIRST && k < CAREER_LAST) {
     const j = k - CAREER_FIRST
     const e = easeInOut(u)
     careerPose(MathUtils.lerp(thetaOf(j), thetaOf(j + 1), e), out)
@@ -343,7 +347,7 @@ export function evaluate(t: number, out: Pose): Pose {
     return out
   }
 
-  if (k === 10) {
+  if (k === CAREER_LAST) {
     const e = easeInOut(u)
     const th = MathUtils.lerp(thetaOf(CAREER_COUNT - 1), THETA_OS, e)
     careerPose(th, tmpA)
@@ -351,7 +355,7 @@ export function evaluate(t: number, out: Pose): Pose {
     return blend(tmpA, tmpB, e, out)
   }
 
-  if (k === 11) {
+  if (k === OPEN_SOURCE_KEY) {
     const e = easeInOut(u)
     const th = MathUtils.lerp(THETA_OS, THETA_CONTACT, e)
     openSourcePose(th, tmpA)
