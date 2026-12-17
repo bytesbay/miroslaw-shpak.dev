@@ -91,7 +91,7 @@ export const CAREER: Role[] = [
     period: 'Jul 2026 to Present',
     place: 'Registered in Los Angeles, remote',
     summary:
-      'I co-founded Kvicket with two friends. We built a ticketing platform for promoters, touring acts and performing groups. The platform handled €500K in ticket sales over the last three months.',
+      'I co-founded Kvicket with two friends. We built an ERP and ticketing platform for promoters, touring acts and performing groups. The platform handled €500K in ticket sales over the last three months.',
     points: [
       'I built the backend, payments, infrastructure and a custom cloud AI harness from scratch and led the platform from idea to paying customers.',
       'Organizers build their own venue seating plans, set seat prices and sell through branded checkout or partner channels. All sales channels share one inventory and door list. The door scanner works offline.',
