@@ -114,7 +114,7 @@ export const CAREER: Role[] = [
       },
       {
         name: 'The Autopilot', href: 'https://theautopilot.xyz', year: 2025,
-        text: 'I designed this DeFi yield protocol on Base and Optimism. My contracts held about $30M at peak. Investment funds were among our users. The company was acquired.',
+        text: 'I designed this DeFi yield protocol on Base and Optimism. My contracts held about $30M at peak. Investment funds were among our users. The project was acquired.',
       },
       {
         name: 'BefiLabs', href: 'https://befilabs.com', year: 2024,
